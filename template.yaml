@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Nimo Industries Backend Assessment
+
+Globals:
+  Function:
+    Timeout: 10
+    Runtime: nodejs24.x
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref HistoryTable
+
+Resources:
+  # Setup DynamoDB Database 
+  HistoryTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey:
+        Name: id
+        Type: String
+
+  # Get Price & Email
+  CryptoEmailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/email-service/
+      Handler: app.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HistoryTable
+        - SESCrudPolicy:
+            IdentityName: "" # ADD AWS SAM VERIFIED EMAIL ADDRESS HERE
+      Events:
+        GetPrice:
+          Type: Api
+          Properties:
+            Path: /price
+            Method: get
+
+  # Search History
+  SearchHistoryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/history-service/
+      Handler: app.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref HistoryTable
+      Events:
+        GetHistory:
+          Type: Api
+          Properties:
+            Path: /history
+            Method: get
+
+Outputs:
+  ApiEndpoint:
+    Description: "API Gateway endpoint URL"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
